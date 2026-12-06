@@ -21,6 +21,23 @@ pub struct Ride {
     pub file_id: String,
 }
 
+fn stable_uuid(input: &str) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut s = std::collections::hash_map::DefaultHasher::new();
+    input.hash(&mut s);
+    let h1 = s.finish();
+    "stable-user".hash(&mut s);
+    let h2 = s.finish();
+    format!(
+        "{:08x}-{:04x}-4{:03x}-{:04x}-{:012x}",
+        h1 >> 32,
+        (h1 >> 16) & 0xffff,
+        h1 & 0xfff,
+        (h2 >> 48) & 0x3fff | 0x8000,
+        h2 & 0xffff_ffff_ffff
+    )
+}
+
 impl Session {
     pub fn login(email: &str, password: &str) -> Result<Self> {
         let r: Value = ureq::post(LOGIN_URL)
@@ -30,7 +47,7 @@ impl Session {
                 "Platform": "Android",
                 "Action": 1001,
                 "CorrelationId": uuid(),
-                "DeviceId": uuid(),
+                "DeviceId": stable_uuid(email),
                 "Authorization": "",
             }))
             .map_err(|e| format!("MyWhoosh login: {e}"))?

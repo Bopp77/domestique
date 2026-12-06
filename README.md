@@ -203,6 +203,47 @@ domestique-cli rewrite in.fit out.fit --device edge_explore2   # rewrite one fil
 
 If Garmin ends the session, `sync` fails asking you to sign in to Garmin again: run `login` again.
 
+## Stable Device ID Patch & Headless Proxmox LXC Deployment
+
+This fork patches a critical authentication issue in MyWhoosh's login API and adds support for headless deployments on servers like Proxmox.
+
+### 🔒 The Stable Device ID Patch
+By default, Domestique generates a new random Device ID (UUID) for every single login call. Because MyWhoosh implements a "Trusted Devices" check, this triggers a "Device trust verification required" email on every attempt. Since subsequent attempts present a different random Device ID, any verification link you click is immediately invalidated.
+
+**The Fix:** We replaced the random UUID generator for `DeviceId` with a deterministic, hashed UUID based on the user's email address (`stable_uuid(email)`).
+* Your device identity remains persistent across logins.
+* You only need to click the MyWhoosh verification email **once**. Subsequent login attempts with the same email will be automatically trusted and succeed instantly.
+
+### 🌐 Headless Deployment (e.g. Proxmox LXC Container)
+Since Garmin Connect login requires a local browser session to complete OAuth, direct headless login is impossible. Follow this **Local-to-Remote Config Transfer** workflow:
+
+1. **Local Authentication:** Run `domestique-cli login` on your local laptop or workstation (which has a graphical web browser).
+   * Enter your MyWhoosh and Garmin Connect credentials.
+   * On your first run, MyWhoosh will email you a verification link. Click it, then run `domestique-cli login` again.
+   * Complete the Garmin OAuth flow in your web browser.
+   * This creates `~/.config/domestique/config.json` locally.
+
+2. **Deploy Container:** Create an unprivileged Debian or Alpine LXC container on your Proxmox host, allocating minimal resources (1 vCPU, 128MB RAM, 2GB disk) and enable **Nesting** in the container's options.
+
+3. **Transfer Config:** Copy your locally generated configuration containing the active session tokens to the LXC container:
+   ```bash
+   ssh root@<lxc-ip> "mkdir -p ~/.config/domestique"
+   scp ~/.config/domestique/config.json root@<lxc-ip>:~/.config/domestique/config.json
+   ```
+
+4. **Install CLI on LXC:** Download and extract the CLI inside the LXC container:
+   ```bash
+   mkdir -p ~/.local/bin && cd ~/.local/bin
+   curl -L -o domestique-linux-x86_64.tar.gz https://github.com/Bopp77/domestique/releases/latest/download/domestique-linux-x86_64.tar.gz
+   tar -xzf domestique-linux-x86_64.tar.gz domestique-cli
+   chmod +x domestique-cli
+   ```
+
+5. **Schedule Cron:** Add an automated cron task inside your LXC container using `crontab -e` to run every 15 minutes:
+   ```cron
+   */15 * * * * /root/.local/bin/domestique-cli sync --device fenix7x_pro_solar
+   ```
+
 ### On a schedule
 
 If you'd rather not keep the tray running, turn off **Start with the computer**, quit the tray,
