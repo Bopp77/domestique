@@ -39,6 +39,14 @@ fn stable_uuid(input: &str) -> String {
 }
 
 impl Session {
+    pub fn from_tokens(token: String, whoosh_id: String) -> Self {
+        Session { token, whoosh_id }
+    }
+
+    pub fn tokens(&self) -> (String, String) {
+        (self.token.clone(), self.whoosh_id.clone())
+    }
+
     pub fn login(email: &str, password: &str) -> Result<Self> {
         let r: Value = ureq::post(LOGIN_URL)
             .send_json(json!({

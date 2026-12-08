@@ -11,6 +11,8 @@ pub struct Config {
     /// Empty when the user only rides on this computer.
     pub mywhoosh_email: String,
     pub mywhoosh_password: String,
+    pub mywhoosh_token: Option<String>,
+    pub mywhoosh_id: Option<String>,
     pub garmin: Option<garmin::Tokens>,
     /// Garmin product id written into the files, see `fit::product_names`.
     pub device: Option<u16>,
@@ -33,6 +35,8 @@ impl Default for Config {
         Config {
             mywhoosh_email: String::new(),
             mywhoosh_password: String::new(),
+            mywhoosh_token: None,
+            mywhoosh_id: None,
             garmin: None,
             device: None,
             auto_upload: true,

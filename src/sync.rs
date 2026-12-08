@@ -38,6 +38,21 @@ pub struct Ride {
     pub status: Status,
 }
 
+fn mywhoosh_session(cfg: &mut Config) -> Result<mywhoosh::Session> {
+    if let (Some(token), Some(id)) = (&cfg.mywhoosh_token, &cfg.mywhoosh_id) {
+        let session = mywhoosh::Session::from_tokens(token.clone(), id.clone());
+        if session.rides_since(now() - 86_400).is_ok() {
+            return Ok(session);
+        }
+    }
+    let session = mywhoosh::Session::login(&cfg.mywhoosh_email, &cfg.mywhoosh_password)?;
+    let (token, id) = session.tokens();
+    cfg.mywhoosh_token = Some(token);
+    cfg.mywhoosh_id = Some(id);
+    let _ = config::save(cfg);
+    Ok(session)
+}
+
 /// The rides of the last `cfg.days` days, oldest first, from the MyWhoosh
 /// account (when there is one) and from this computer, each marked from
 /// Garmin's list and the last sync, plus older rides the user skipped.
@@ -45,7 +60,7 @@ pub fn check(cfg: &mut Config) -> Result<Vec<Ride>> {
     let since = now() - cfg.days * 86_400;
     let mut rides = Vec::new();
     if !cfg.mywhoosh_email.is_empty() {
-        let mw = mywhoosh::Session::login(&cfg.mywhoosh_email, &cfg.mywhoosh_password)?;
+        let mw = mywhoosh_session(cfg)?;
         for r in mw.rides_since(since)? {
             let source = Source::Cloud { file_id: r.file_id };
             rides.push(Ride {
@@ -125,7 +140,7 @@ fn upload_file(cfg: &mut Config, ride: &Ride) -> Result<bool> {
             raw
         }
         Source::Cloud { file_id } => {
-            mywhoosh::Session::login(&cfg.mywhoosh_email, &cfg.mywhoosh_password)?
+            mywhoosh_session(cfg)?
                 .download(file_id)?
         }
     };
