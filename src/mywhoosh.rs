@@ -47,7 +47,7 @@ impl Session {
         (self.token.clone(), self.whoosh_id.clone())
     }
 
-    pub fn login(email: &str, password: &str) -> Result<Self> {
+    pub fn login(email: &str, password: &str, device_id: &str) -> Result<Self> {
         let r: Value = ureq::post(LOGIN_URL)
             .send_json(json!({
                 "Username": email,
@@ -55,7 +55,7 @@ impl Session {
                 "Platform": "Android",
                 "Action": 1001,
                 "CorrelationId": uuid(),
-                "DeviceId": stable_uuid(email),
+                "DeviceId": device_id,
                 "Authorization": "",
             }))
             .map_err(|e| format!("MyWhoosh login: {e}"))?
@@ -132,7 +132,7 @@ fn scalar(v: &Value) -> Option<String> {
 }
 
 /// A random version 4 UUID; the login wants one per request and device.
-fn uuid() -> String {
+pub fn uuid() -> String {
     let (a, b) = (
         RandomState::new().hash_one(0),
         RandomState::new().hash_one(1),

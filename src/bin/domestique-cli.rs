@@ -91,7 +91,9 @@ fn login() -> Result<()> {
     let email = email.trim().to_owned();
     if !email.is_empty() {
         let password = rpassword::prompt_password("MyWhoosh password: ")?;
-        mywhoosh::Session::login(&email, &password)?; // fail on a typo now, not in cron
+        let device_id = cfg.mywhoosh_device_id.clone().unwrap_or_else(mywhoosh::uuid);
+        mywhoosh::Session::login(&email, &password, &device_id)?; // fail on a typo now, not in cron
+        cfg.mywhoosh_device_id = Some(device_id);
         (cfg.mywhoosh_email, cfg.mywhoosh_password) = (email, password);
     }
     cfg.garmin = Some(garmin::browser_login(|url| {

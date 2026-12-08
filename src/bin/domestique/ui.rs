@@ -219,7 +219,7 @@ impl App {
         let (email, password) = (self.email.trim().to_owned(), self.password.clone());
         self.error = None;
         self.login = spawn(ctx, move |send| {
-            send(mywhoosh::Session::login(&email, &password).map(|_| ()))
+            send(mywhoosh::Session::login(&email, &password, &mywhoosh::uuid()).map(|_| ()))
         });
     }
 

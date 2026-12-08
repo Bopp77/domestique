@@ -39,13 +39,19 @@ pub struct Ride {
 }
 
 fn mywhoosh_session(cfg: &mut Config) -> Result<mywhoosh::Session> {
+    if cfg.mywhoosh_device_id.is_none() {
+        cfg.mywhoosh_device_id = Some(mywhoosh::uuid());
+        let _ = config::save(cfg);
+    }
+    let device_id = cfg.mywhoosh_device_id.as_ref().unwrap().clone();
+
     if let (Some(token), Some(id)) = (&cfg.mywhoosh_token, &cfg.mywhoosh_id) {
         let session = mywhoosh::Session::from_tokens(token.clone(), id.clone());
         if session.rides_since(now() - 86_400).is_ok() {
             return Ok(session);
         }
     }
-    let session = mywhoosh::Session::login(&cfg.mywhoosh_email, &cfg.mywhoosh_password)?;
+    let session = mywhoosh::Session::login(&cfg.mywhoosh_email, &cfg.mywhoosh_password, &device_id)?;
     let (token, id) = session.tokens();
     cfg.mywhoosh_token = Some(token);
     cfg.mywhoosh_id = Some(id);
